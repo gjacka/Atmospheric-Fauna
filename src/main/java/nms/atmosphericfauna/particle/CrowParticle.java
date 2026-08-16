@@ -51,8 +51,11 @@ public class CrowParticle extends BaseBirdParticle {
         this.separationDistance = 2.5;
         this.separationStrength = 0.05;
         this.flockGoalBias = 0.25;
-        this.maxFlockSize = Integer.MAX_VALUE;
+        this.maxFlockSize = 8;
         this.fliesOverOcean = true;
+        // Small "murder"-sized packs that circle sometimes and hop between nearby high perches
+        this.circleChance = 0.35;
+        this.landingCooldownScale = 0.5;
 
         this.scareRadius = 10.0;
         this.scareTakeoffSpeed = 0.35;

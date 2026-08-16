@@ -50,12 +50,15 @@ public class NorthernCardinalParticle extends BaseBirdParticle {
         this.alignmentStrength = 0.002;
         this.separationDistance = 1.5;
         this.separationStrength = 0.04;
-        this.flockGoalBias = 0.35; 
-        this.maxFlockSize = 3;
+        this.flockGoalBias = 0.35;
+        this.maxFlockSize = 2;
         this.fliesOverOcean = false;
 
-        this.scareRadius = 10.0;
-        this.scareTakeoffSpeed = 0.35;
+        // More skittish than the Blue Jay it's otherwise similar to: bigger scare reaction and a
+        // faster wave-off when a flockmate spots a threat first
+        this.scareRadius = 14.0;
+        this.scareTakeoffSpeed = 0.45;
+        this.waveOffMultiplier = 1.0;
 
         this.perchingChance = 0.015;
         this.perchingTime = 2500;

@@ -173,7 +173,7 @@ public final class SpawnData {
     public static final SpawnData BLUE_JAY = new SpawnData(
             "blue_jay",
             AtmosphericFauna.BLUE_JAY,
-            25, 1, 2, 8, 15, false, true, false,
+            25, 1, 1, 8, 15, false, true, false,
             ConfigHandler.enableBlueJaySpawning,
             !ConfigHandler.disableBlueJaySpawnBiomeChecks,
             !ConfigHandler.disableBlueJaySpawnBlockChecks,
@@ -198,7 +198,7 @@ public final class SpawnData {
     public static final SpawnData CROW = new SpawnData(
             "crow",
             AtmosphericFauna.CROW,
-            30, 3, 9, 8, 15, true, true, true,
+            30, 3, 6, 8, 15, true, true, true,
             ConfigHandler.enableCrowSpawning,
             !ConfigHandler.disableCrowSpawnBiomeChecks,
             !ConfigHandler.disableCrowSpawnBlockChecks,
@@ -211,7 +211,7 @@ public final class SpawnData {
     public static final SpawnData NORTHERN_CARDINAL = new SpawnData(
             "northern_cardinal",
             AtmosphericFauna.NORTHERN_CARDINAL,
-            30, 1, 3, 8, 15, false, true, false,
+            30, 1, 2, 8, 15, false, true, false,
             ConfigHandler.enableNorthernCardinalSpawning,
             !ConfigHandler.disableNorthernCardinalSpawnBiomeChecks,
             !ConfigHandler.disableNorthernCardinalSpawnBlockChecks,

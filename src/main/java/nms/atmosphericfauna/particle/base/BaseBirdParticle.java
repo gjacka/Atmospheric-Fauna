@@ -132,6 +132,25 @@ public abstract class BaseBirdParticle extends BaseParticle {
     protected int groundForageTime = 200;
     private boolean groundForaging = false;
 
+    // Small opt-in circling behavior (used by Crow); a per-species toggle rather than the generic
+    // multi-pattern system, matching how Common Swift's weaveAmplitude works
+    protected double circleChance = 0.0;
+    private boolean circling = false;
+    private int circleTimer = 0;
+    private double circlePivotX = Double.NaN;
+    private double circlePivotZ = Double.NaN;
+    private double circleAngle = 0.0;
+    private double circleRadius = 10.0;
+    private int circleDirection = 1;
+
+    // Scales the post-takeoff landing cooldown; lower means willing to land again sooner (used by
+    // Crow to hop between nearby high perches on a timer rather than wandering off after each one)
+    protected double landingCooldownScale = 1.0;
+
+    // Scales how quickly a perched flock reacts to a threat approaching a nearby flockmate first;
+    // lower means a faster, more skittish wave-off reaction
+    protected double waveOffMultiplier = 2.0;
+
     protected double goalRadius;
     protected int goalDurationMin;
     protected int goalDurationMax;
@@ -763,8 +782,34 @@ public abstract class BaseBirdParticle extends BaseParticle {
     private void chooseNewGoal() {
         double randRadius = 2.5 + this.random.nextFloat() * (goalRadius - 2.5);
         double angle = this.random.nextFloat() * Math.PI * 2;
-        double nx = Math.cos(angle) * randRadius + this.xd * 5.0 * (this.random.nextFloat() - 0.5f);
-        double nz = Math.sin(angle) * randRadius + this.zd * 5.0 * (this.random.nextFloat() - 0.5f);
+        double nx;
+        double nz;
+
+        if (this.circling) {
+            if (this.circleTimer-- <= 0) {
+                this.circling = false;
+            }
+        } else if (this.circleChance > 0.0 && this.random.nextFloat() < this.circleChance) {
+            this.circling = true;
+            this.circleTimer = 3 + this.random.nextInt(4);
+            double startAngle = this.random.nextFloat() * Math.PI * 2;
+            this.circleRadius = 8.0 + this.random.nextFloat() * Math.min(17.0, goalRadius * 0.4);
+            this.circlePivotX = this.x - Math.cos(startAngle) * this.circleRadius;
+            this.circlePivotZ = this.z - Math.sin(startAngle) * this.circleRadius;
+            this.circleAngle = startAngle;
+            this.circleDirection = this.random.nextBoolean() ? 1 : -1;
+        }
+
+        if (this.circling) {
+            this.circleAngle += this.circleDirection * (0.35 + this.random.nextFloat() * 0.25);
+            double targetX = this.circlePivotX + Math.cos(this.circleAngle) * this.circleRadius;
+            double targetZ = this.circlePivotZ + Math.sin(this.circleAngle) * this.circleRadius;
+            nx = targetX - this.x;
+            nz = targetZ - this.z;
+        } else {
+            nx = Math.cos(angle) * randRadius + this.xd * 5.0 * (this.random.nextFloat() - 0.5f);
+            nz = Math.sin(angle) * randRadius + this.zd * 5.0 * (this.random.nextFloat() - 0.5f);
+        }
 
         // Ocean avoidance
         if (!this.fliesOverOcean) {
@@ -1657,7 +1702,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
             if (amIClosest) {
                 this.perchTimer = 0;
             } else {
-                int waveDelay = (int) (Math.sqrt(closestDistSq) * 2.0);
+                int waveDelay = (int) (Math.sqrt(closestDistSq) * this.waveOffMultiplier);
                 if (this.perchTimer > waveDelay) {
                     this.perchTimer = waveDelay;
                 }
@@ -1712,7 +1757,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         if (pathBlocked || takeoffComplete) {
             setState(this, State.FLYING);
-            this.landingCooldown = 150 + this.random.nextInt(200);
+            this.landingCooldown = (int) ((150 + this.random.nextInt(200)) * this.landingCooldownScale);
 
             this.goalX = this.x + (this.xd * 15.0);
             this.goalY = this.y + (this.yd * 15.0);
