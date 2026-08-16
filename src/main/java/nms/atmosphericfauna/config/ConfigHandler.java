@@ -42,7 +42,7 @@ public class ConfigHandler {
         public static final List<String> SPAWN_BIOMES_COMMON_SWIFT = null;
         // Crow
         public static final boolean ENABLE_CROW_SPAWNING = true;
-        public static final int MAX_ACTIVE_CROWS = 50;
+        public static final int MAX_ACTIVE_CROWS = 25;
         public static final boolean DISABLE_CROW_SPAWN_BLOCK_CHECKS = false;
         public static final List<String> SPAWN_BIOMES_CROW = null;
         // Northern Cardinal

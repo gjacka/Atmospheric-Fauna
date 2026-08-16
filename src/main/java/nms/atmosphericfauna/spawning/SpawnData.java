@@ -181,7 +181,9 @@ public final class SpawnData {
             25, 1, 2, 8, 15, false, true, false,
             ConfigHandler.enableBlueJaySpawning,
             !ConfigHandler.disableBlueJaySpawnBlockChecks,
-            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_PLAINS, ConventionalBiomeTags.IS_SNOWY,
+            // No IS_PLAINS -- open plains get crowded fast with every species able to spawn there;
+            // Common Swift (fast, sparse, aerial) is the only one that keeps it
+            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_SNOWY,
                     ConventionalBiomeTags.IS_OLD_GROWTH, ConventionalBiomeTags.IS_FLORAL),
             ConfigHandler.spawnBiomesBlueJay,
             List.of(BlockTags.ANIMALS_SPAWNABLE_ON, BlockTags.BASE_STONE_OVERWORLD, BlockTags.DIRT, BlockTags.LEAVES,
@@ -208,7 +210,8 @@ public final class SpawnData {
             30, 3, 9, 8, 15, true, true, true,
             ConfigHandler.enableCrowSpawning,
             !ConfigHandler.disableCrowSpawnBlockChecks,
-            List.of(ConventionalBiomeTags.IS_PLAINS, ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_SWAMP,
+            // No IS_PLAINS -- see Blue Jay
+            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_SWAMP,
                     ConventionalBiomeTags.IS_DESERT, ConventionalBiomeTags.IS_OLD_GROWTH,
                     ConventionalBiomeTags.IS_FLORAL, ConventionalBiomeTags.IS_WINDSWEPT),
             ConfigHandler.spawnBiomesCrow,
@@ -223,7 +226,8 @@ public final class SpawnData {
             30, 1, 3, 8, 15, false, true, false,
             ConfigHandler.enableNorthernCardinalSpawning,
             !ConfigHandler.disableNorthernCardinalSpawnBlockChecks,
-            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_PLAINS,
+            // No IS_PLAINS -- see Blue Jay
+            List.of(ConventionalBiomeTags.IS_FOREST,
                     ConventionalBiomeTags.IS_SNOWY, ConventionalBiomeTags.IS_OLD_GROWTH,
                     ConventionalBiomeTags.IS_FLORAL),
             ConfigHandler.spawnBiomesNorthernCardinal,
