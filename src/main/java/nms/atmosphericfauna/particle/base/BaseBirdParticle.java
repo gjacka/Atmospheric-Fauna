@@ -881,6 +881,13 @@ public abstract class BaseBirdParticle extends BaseParticle {
             this.goalTimer = Math.min(this.goalTimer, 40);
         }
 
+        if (this.isNight && !isVoid && this.y < groundY + preferredFlightHeight * 0.7) {
+            // Seek high ground before settling in for the night, instead of sleeping wherever it
+            // happens to be flying when night falls
+            this.goalY = Math.max(this.goalY, groundY + preferredFlightHeight * 0.85);
+            this.goalTimer = Math.max(this.goalTimer, 30);
+        }
+
         double lookX = this.x + this.xd * lookAheadMultiplier;
         double lookY = this.y + this.yd * lookAheadMultiplier;
         double lookZ = this.z + this.zd * lookAheadMultiplier;
@@ -1166,7 +1173,12 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         if (landingCooldown == 0) {
             double weatherMultiplier = (this.level.isRaining() || this.level.isThundering()) ? 4.0 : 1.0;
-            double nightMultiplier = this.isNight ? 6.0 : 1.0;
+            // Only rush to settle at night once already reasonably high up -- otherwise let the
+            // climb bias in tickFlying() bring it up to a proper perch height first
+            boolean isVoidForNight = this.cachedGroundHeight <= env.getLevelMinY() + 1.0;
+            boolean isElevatedForNight = isVoidForNight
+                    || this.y >= this.cachedGroundHeight + this.preferredFlightHeight * 0.6;
+            double nightMultiplier = (this.isNight && isElevatedForNight) ? 6.0 : 1.0;
             double baseChance = (this.perchingChance * weatherMultiplier * nightMultiplier) / effectiveFlockSize;
             float roll = this.random.nextFloat();
 
@@ -1448,7 +1460,12 @@ public abstract class BaseBirdParticle extends BaseParticle {
         this.zd = 0;
         this.yd = 0;
 
-        if (this.peckTimer > 0) {
+        if (this.isNight) {
+            // Hold the dedicated sleeping sprite instead of the peck-idle cycle
+            if (this.animator.getCurrentFrame() != 2) {
+                this.animator.updateSprite(2, true);
+            }
+        } else if (this.peckTimer > 0) {
             this.peckTimer--;
             if (this.peckTimer == 0) {
                 this.animator.updateSprite(1, true);
