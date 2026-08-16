@@ -6,8 +6,8 @@ import nms.atmosphericfauna.particle.BlueJayParticle;
 import nms.atmosphericfauna.particle.CommonSwiftParticle;
 import nms.atmosphericfauna.particle.CrowParticle;
 import nms.atmosphericfauna.particle.NorthernCardinalParticle;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBiomeTags;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
@@ -28,9 +28,9 @@ public final class SpawnData {
     private final boolean spawnDuringDay;
     private final boolean spawnDuringNight;
     private boolean spawnAllowed;
-    private boolean checkBiomeTags;
     private boolean checkSpawnBlocks;
-    private final List<TagKey<Biome>> validBiomeTags;
+    private final List<TagKey<Biome>> defaultBiomeTags;
+    private List<String> spawnBiomes;
     private final List<TagKey<Block>> validSpawnBlocks;
     private final IntSupplier availableSpots;
 
@@ -46,9 +46,9 @@ public final class SpawnData {
             boolean spawnDuringDay,
             boolean spawnDuringNight,
             boolean spawnAllowed,
-            boolean checkBiomeTags,
             boolean checkSpawnBlocks,
-            List<TagKey<Biome>> validBiomeTags,
+            List<TagKey<Biome>> defaultBiomeTags,
+            List<String> spawnBiomes,
             List<TagKey<Block>> validSpawnBlocks,
             IntSupplier availableSpots) {
         this.name = name;
@@ -62,9 +62,9 @@ public final class SpawnData {
         this.spawnDuringDay = spawnDuringDay;
         this.spawnDuringNight = spawnDuringNight;
         this.spawnAllowed = spawnAllowed;
-        this.checkBiomeTags = checkBiomeTags;
         this.checkSpawnBlocks = checkSpawnBlocks;
-        this.validBiomeTags = validBiomeTags;
+        this.defaultBiomeTags = defaultBiomeTags;
+        this.spawnBiomes = spawnBiomes;
         this.validSpawnBlocks = validSpawnBlocks;
         this.availableSpots = availableSpots;
     }
@@ -117,14 +117,6 @@ public final class SpawnData {
         this.spawnAllowed = spawnAllowed;
     }
 
-    public boolean checkBiomeTags() {
-        return checkBiomeTags;
-    }
-
-    public void setCheckBiomeTags(boolean checkBiomeTags) {
-        this.checkBiomeTags = checkBiomeTags;
-    }
-
     public boolean checkSpawnBlocks() {
         return checkSpawnBlocks;
     }
@@ -133,8 +125,18 @@ public final class SpawnData {
         this.checkSpawnBlocks = checkSpawnBlocks;
     }
 
-    public List<TagKey<Biome>> validBiomeTags() {
-        return validBiomeTags;
+    // Hardcoded per-species default biome categories, used whenever spawnBiomes() is null (unconfigured)
+    public List<TagKey<Biome>> defaultBiomeTags() {
+        return defaultBiomeTags;
+    }
+
+    // Explicit, user-configured biome ID list; null means "not configured, fall back to defaultBiomeTags"
+    public List<String> spawnBiomes() {
+        return spawnBiomes;
+    }
+
+    public void setSpawnBiomes(List<String> spawnBiomes) {
+        this.spawnBiomes = spawnBiomes;
     }
 
     public List<TagKey<Block>> validSpawnBlocks() {
@@ -147,14 +149,17 @@ public final class SpawnData {
 
     public static void syncFromConfig() {
         BLUE_JAY.setSpawnAllowed(ConfigHandler.enableBlueJaySpawning);
-        BLUE_JAY.setCheckBiomeTags(!ConfigHandler.disableBlueJaySpawnBiomeChecks);
         BLUE_JAY.setCheckSpawnBlocks(!ConfigHandler.disableBlueJaySpawnBlockChecks);
+        BLUE_JAY.setSpawnBiomes(ConfigHandler.spawnBiomesBlueJay);
         COMMON_SWIFT.setSpawnAllowed(ConfigHandler.enableCommonSwiftSpawning);
-        COMMON_SWIFT.setCheckBiomeTags(!ConfigHandler.disableCommonSwiftSpawnBiomeChecks);
         COMMON_SWIFT.setCheckSpawnBlocks(!ConfigHandler.disableCommonSwiftSpawnBlockChecks);
+        COMMON_SWIFT.setSpawnBiomes(ConfigHandler.spawnBiomesCommonSwift);
         CROW.setSpawnAllowed(ConfigHandler.enableCrowSpawning);
-        CROW.setCheckBiomeTags(!ConfigHandler.disableCrowSpawnBiomeChecks);
         CROW.setCheckSpawnBlocks(!ConfigHandler.disableCrowSpawnBlockChecks);
+        CROW.setSpawnBiomes(ConfigHandler.spawnBiomesCrow);
+        NORTHERN_CARDINAL.setSpawnAllowed(ConfigHandler.enableNorthernCardinalSpawning);
+        NORTHERN_CARDINAL.setCheckSpawnBlocks(!ConfigHandler.disableNorthernCardinalSpawnBlockChecks);
+        NORTHERN_CARDINAL.setSpawnBiomes(ConfigHandler.spawnBiomesNorthernCardinal);
     }
 
     public static SpawnData byName(String name) {
@@ -175,9 +180,9 @@ public final class SpawnData {
             AtmosphericFauna.BLUE_JAY,
             25, 1, 2, 8, 15, false, true, false,
             ConfigHandler.enableBlueJaySpawning,
-            !ConfigHandler.disableBlueJaySpawnBiomeChecks,
             !ConfigHandler.disableBlueJaySpawnBlockChecks,
-            List.of(BiomeTags.IS_FOREST, BiomeTags.IS_JUNGLE, BiomeTags.IS_TAIGA),
+            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_PLAINS, ConventionalBiomeTags.IS_SNOWY),
+            ConfigHandler.spawnBiomesBlueJay,
             List.of(BlockTags.ANIMALS_SPAWNABLE_ON, BlockTags.BASE_STONE_OVERWORLD, BlockTags.DIRT, BlockTags.LEAVES,
                     BlockTags.LOGS, BlockTags.SNOW),
             () -> Math.max(0, BlueJayParticle.getMaxActiveBirds() - BlueJayParticle.getCount()));
@@ -187,10 +192,10 @@ public final class SpawnData {
             AtmosphericFauna.COMMON_SWIFT,
             20, 4, 12, 8, 15, false, true, false,
             ConfigHandler.enableCommonSwiftSpawning,
-            !ConfigHandler.disableCommonSwiftSpawnBiomeChecks,
             !ConfigHandler.disableCommonSwiftSpawnBlockChecks,
-            List.of(BiomeTags.IS_MOUNTAIN, BiomeTags.IS_HILL, BiomeTags.IS_SAVANNA, BiomeTags.IS_BADLANDS,
-                    BiomeTags.IS_RIVER),
+            List.of(ConventionalBiomeTags.IS_PLAINS, ConventionalBiomeTags.IS_FOREST,
+                    ConventionalBiomeTags.IS_SAVANNA),
+            ConfigHandler.spawnBiomesCommonSwift,
             List.of(BlockTags.ANIMALS_SPAWNABLE_ON, BlockTags.BASE_STONE_OVERWORLD, BlockTags.DIRT, BlockTags.LEAVES,
                     BlockTags.LOGS),
             () -> Math.max(0, CommonSwiftParticle.getMaxActiveBirds() - CommonSwiftParticle.getCount()));
@@ -200,9 +205,10 @@ public final class SpawnData {
             AtmosphericFauna.CROW,
             30, 3, 9, 8, 15, true, true, true,
             ConfigHandler.enableCrowSpawning,
-            !ConfigHandler.disableCrowSpawnBiomeChecks,
             !ConfigHandler.disableCrowSpawnBlockChecks,
-            List.of(BiomeTags.IS_OVERWORLD),
+            List.of(ConventionalBiomeTags.IS_PLAINS, ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_SWAMP,
+                    ConventionalBiomeTags.IS_DESERT),
+            ConfigHandler.spawnBiomesCrow,
             List.of(BlockTags.ANIMALS_SPAWNABLE_ON, BlockTags.BASE_STONE_OVERWORLD, BlockTags.DIRT, BlockTags.LEAVES,
                     BlockTags.LOGS, BlockTags.SAND,
                     BlockTags.SNOW, BlockTags.TERRACOTTA),
@@ -213,9 +219,10 @@ public final class SpawnData {
             AtmosphericFauna.NORTHERN_CARDINAL,
             30, 1, 3, 8, 15, false, true, false,
             ConfigHandler.enableNorthernCardinalSpawning,
-            !ConfigHandler.disableNorthernCardinalSpawnBiomeChecks,
             !ConfigHandler.disableNorthernCardinalSpawnBlockChecks,
-            List.of(BiomeTags.IS_FOREST, BiomeTags.IS_TAIGA, BiomeTags.IS_JUNGLE),
+            List.of(ConventionalBiomeTags.IS_FOREST, ConventionalBiomeTags.IS_PLAINS,
+                    ConventionalBiomeTags.IS_SNOWY),
+            ConfigHandler.spawnBiomesNorthernCardinal,
             List.of(BlockTags.ANIMALS_SPAWNABLE_ON, BlockTags.DIRT, BlockTags.LEAVES, BlockTags.LOGS, BlockTags.SNOW,
                     BlockTags.BASE_STONE_OVERWORLD),
             () -> Math.max(0, NorthernCardinalParticle.getMaxActiveBirds() - NorthernCardinalParticle.getCount()));

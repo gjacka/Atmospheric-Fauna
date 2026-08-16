@@ -1,15 +1,92 @@
 package nms.atmosphericfauna.modmenu;
 
 import nms.atmosphericfauna.config.ConfigHandler;
+import nms.atmosphericfauna.spawning.SpawnData;
 
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import me.shedaniel.clothconfig2.impl.builders.SubCategoryBuilder;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class ModMenuConfig {
+
+    private static String biomeIdString(ResourceKey<Biome> key) {
+        //? if <1.21.11 {
+        // return key.location().toString();
+        //?} else {
+        return key.identifier().toString();
+        //?}
+    }
+
+    // Populated only while a world is loaded, since biomes are a dynamic registry with no fixed
+    // compile-time list -- vanilla + whatever a modpack (e.g. TerraFirmaCraft) adds on top. When the
+    // species' config list is unset (null), the default-checked state comes from defaultTags instead,
+    // and gets solidified into an explicit list the moment this screen is saved.
+    private static void addSpawnBiomesEntry(ConfigEntryBuilder entryBuilder, SubCategoryBuilder speciesCategory,
+            List<String> currentList, List<TagKey<Biome>> defaultTags, Consumer<List<String>> fieldSetter) {
+        SubCategoryBuilder spawnBiomes = entryBuilder
+                .startSubCategory(Component.translatable("option.atmosphericfauna.species.spawn_biomes"))
+                .setTooltip(Component.translatable("option.atmosphericfauna.species.spawn_biomes.tooltip"))
+                .setExpanded(false);
+
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) {
+            spawnBiomes.add(entryBuilder.startTextDescription(
+                    Component.translatable("option.atmosphericfauna.species.spawn_biomes.requires_world"))
+                    .build());
+        } else {
+            List<Holder.Reference<Biome>> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME)
+                    .listElements()
+                    .sorted(Comparator.comparing(biome -> biomeIdString(biome.key())))
+                    .toList();
+
+            List<String> workingList = new ArrayList<>();
+            if (currentList != null) {
+                workingList.addAll(currentList);
+            } else {
+                for (Holder.Reference<Biome> biome : biomes) {
+                    for (TagKey<Biome> tag : defaultTags) {
+                        if (biome.is(tag)) {
+                            workingList.add(biomeIdString(biome.key()));
+                            break;
+                        }
+                    }
+                }
+            }
+            fieldSetter.accept(workingList);
+
+            for (Holder.Reference<Biome> biome : biomes) {
+                String id = biomeIdString(biome.key());
+                spawnBiomes.add(entryBuilder
+                        .startBooleanToggle(Component.literal(id), workingList.contains(id))
+                        .setSaveConsumer(checked -> {
+                            if (checked) {
+                                if (!workingList.contains(id))
+                                    workingList.add(id);
+                            } else {
+                                workingList.remove(id);
+                            }
+                        })
+                        .build());
+            }
+        }
+
+        speciesCategory.add(spawnBiomes.build());
+    }
+
     public static Screen createConfigScreen(Screen parent) {
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
@@ -147,17 +224,6 @@ public class ModMenuConfig {
         blueJays.add(entryBuilder
                 .startBooleanToggle(
                         Component.translatable(
-                                "option.atmosphericfauna.species.ignore_biome_checks"),
-                        ConfigHandler.disableBlueJaySpawnBiomeChecks)
-                .setDefaultValue(ConfigHandler.Defaults.DISABLE_BLUE_JAY_SPAWN_BIOME_CHECKS)
-                .setTooltip(Component.translatable(
-                        "option.atmosphericfauna.species.ignore_biome_checks.tooltip"))
-                .setSaveConsumer(newValue -> ConfigHandler.disableBlueJaySpawnBiomeChecks = newValue)
-                .build());
-
-        blueJays.add(entryBuilder
-                .startBooleanToggle(
-                        Component.translatable(
                                 "option.atmosphericfauna.species.ignore_block_checks"),
                         ConfigHandler.disableBlueJaySpawnBlockChecks)
                 .setDefaultValue(ConfigHandler.Defaults.DISABLE_BLUE_JAY_SPAWN_BLOCK_CHECKS)
@@ -165,6 +231,9 @@ public class ModMenuConfig {
                         "option.atmosphericfauna.species.ignore_block_checks.tooltip"))
                 .setSaveConsumer(newValue -> ConfigHandler.disableBlueJaySpawnBlockChecks = newValue)
                 .build());
+
+        addSpawnBiomesEntry(entryBuilder, blueJays, ConfigHandler.spawnBiomesBlueJay,
+                SpawnData.BLUE_JAY.defaultBiomeTags(), list -> ConfigHandler.spawnBiomesBlueJay = list);
 
         birds.addEntry(blueJays.build());
 
@@ -193,17 +262,6 @@ public class ModMenuConfig {
         commonSwifts.add(entryBuilder
                 .startBooleanToggle(
                         Component.translatable(
-                                "option.atmosphericfauna.species.ignore_biome_checks"),
-                        ConfigHandler.disableCommonSwiftSpawnBiomeChecks)
-                .setDefaultValue(ConfigHandler.Defaults.DISABLE_COMMON_SWIFT_SPAWN_BIOME_CHECKS)
-                .setTooltip(Component.translatable(
-                        "option.atmosphericfauna.species.ignore_biome_checks.tooltip"))
-                .setSaveConsumer(newValue -> ConfigHandler.disableCommonSwiftSpawnBiomeChecks = newValue)
-                .build());
-
-        commonSwifts.add(entryBuilder
-                .startBooleanToggle(
-                        Component.translatable(
                                 "option.atmosphericfauna.species.ignore_block_checks"),
                         ConfigHandler.disableCommonSwiftSpawnBlockChecks)
                 .setDefaultValue(ConfigHandler.Defaults.DISABLE_COMMON_SWIFT_SPAWN_BLOCK_CHECKS)
@@ -211,6 +269,9 @@ public class ModMenuConfig {
                         "option.atmosphericfauna.species.ignore_block_checks.tooltip"))
                 .setSaveConsumer(newValue -> ConfigHandler.disableCommonSwiftSpawnBlockChecks = newValue)
                 .build());
+
+        addSpawnBiomesEntry(entryBuilder, commonSwifts, ConfigHandler.spawnBiomesCommonSwift,
+                SpawnData.COMMON_SWIFT.defaultBiomeTags(), list -> ConfigHandler.spawnBiomesCommonSwift = list);
 
         birds.addEntry(commonSwifts.build());
 
@@ -237,17 +298,6 @@ public class ModMenuConfig {
         crows.add(entryBuilder
                 .startBooleanToggle(
                         Component.translatable(
-                                "option.atmosphericfauna.species.ignore_biome_checks"),
-                        ConfigHandler.disableCrowSpawnBiomeChecks)
-                .setDefaultValue(ConfigHandler.Defaults.DISABLE_CROW_SPAWN_BIOME_CHECKS)
-                .setTooltip(Component.translatable(
-                        "option.atmosphericfauna.species.ignore_biome_checks.tooltip"))
-                .setSaveConsumer(newValue -> ConfigHandler.disableCrowSpawnBiomeChecks = newValue)
-                .build());
-
-        crows.add(entryBuilder
-                .startBooleanToggle(
-                        Component.translatable(
                                 "option.atmosphericfauna.species.ignore_block_checks"),
                         ConfigHandler.disableCrowSpawnBlockChecks)
                 .setDefaultValue(ConfigHandler.Defaults.DISABLE_CROW_SPAWN_BLOCK_CHECKS)
@@ -255,6 +305,9 @@ public class ModMenuConfig {
                         "option.atmosphericfauna.species.ignore_block_checks.tooltip"))
                 .setSaveConsumer(newValue -> ConfigHandler.disableCrowSpawnBlockChecks = newValue)
                 .build());
+
+        addSpawnBiomesEntry(entryBuilder, crows, ConfigHandler.spawnBiomesCrow,
+                SpawnData.CROW.defaultBiomeTags(), list -> ConfigHandler.spawnBiomesCrow = list);
 
         birds.addEntry(crows.build());
 
@@ -285,17 +338,6 @@ public class ModMenuConfig {
         northernCardinals.add(entryBuilder
                 .startBooleanToggle(
                         Component.translatable(
-                                "option.atmosphericfauna.species.ignore_biome_checks"),
-                        ConfigHandler.disableNorthernCardinalSpawnBiomeChecks)
-                .setDefaultValue(ConfigHandler.Defaults.DISABLE_NORTHERN_CARDINAL_SPAWN_BIOME_CHECKS)
-                .setTooltip(Component.translatable(
-                        "option.atmosphericfauna.species.ignore_biome_checks.tooltip"))
-                .setSaveConsumer(newValue -> ConfigHandler.disableNorthernCardinalSpawnBiomeChecks = newValue)
-                .build());
-
-        northernCardinals.add(entryBuilder
-                .startBooleanToggle(
-                        Component.translatable(
                                 "option.atmosphericfauna.species.ignore_block_checks"),
                         ConfigHandler.disableNorthernCardinalSpawnBlockChecks)
                 .setDefaultValue(ConfigHandler.Defaults.DISABLE_NORTHERN_CARDINAL_SPAWN_BLOCK_CHECKS)
@@ -303,6 +345,10 @@ public class ModMenuConfig {
                         "option.atmosphericfauna.species.ignore_block_checks.tooltip"))
                 .setSaveConsumer(newValue -> ConfigHandler.disableNorthernCardinalSpawnBlockChecks = newValue)
                 .build());
+
+        addSpawnBiomesEntry(entryBuilder, northernCardinals, ConfigHandler.spawnBiomesNorthernCardinal,
+                SpawnData.NORTHERN_CARDINAL.defaultBiomeTags(),
+                list -> ConfigHandler.spawnBiomesNorthernCardinal = list);
 
         birds.addEntry(northernCardinals.build());
 

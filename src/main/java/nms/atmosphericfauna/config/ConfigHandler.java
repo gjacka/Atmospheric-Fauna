@@ -8,6 +8,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.List;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -32,23 +33,23 @@ public class ConfigHandler {
         // Blue Jay
         public static final boolean ENABLE_BLUE_JAY_SPAWNING = true;
         public static final int MAX_ACTIVE_BLUE_JAYS = 10;
-        public static final boolean DISABLE_BLUE_JAY_SPAWN_BIOME_CHECKS = false;
         public static final boolean DISABLE_BLUE_JAY_SPAWN_BLOCK_CHECKS = false;
+        public static final List<String> SPAWN_BIOMES_BLUE_JAY = null;
         // Common Swift
         public static final boolean ENABLE_COMMON_SWIFT_SPAWNING = true;
         public static final int MAX_ACTIVE_COMMON_SWIFTS = 12;
-        public static final boolean DISABLE_COMMON_SWIFT_SPAWN_BIOME_CHECKS = false;
         public static final boolean DISABLE_COMMON_SWIFT_SPAWN_BLOCK_CHECKS = false;
+        public static final List<String> SPAWN_BIOMES_COMMON_SWIFT = null;
         // Crow
         public static final boolean ENABLE_CROW_SPAWNING = true;
         public static final int MAX_ACTIVE_CROWS = 50;
-        public static final boolean DISABLE_CROW_SPAWN_BIOME_CHECKS = false;
         public static final boolean DISABLE_CROW_SPAWN_BLOCK_CHECKS = false;
+        public static final List<String> SPAWN_BIOMES_CROW = null;
         // Northern Cardinal
         public static final boolean ENABLE_NORTHERN_CARDINAL_SPAWNING = true;
         public static final int MAX_ACTIVE_NORTHERN_CARDINALS = 10;
-        public static final boolean DISABLE_NORTHERN_CARDINAL_SPAWN_BIOME_CHECKS = false;
         public static final boolean DISABLE_NORTHERN_CARDINAL_SPAWN_BLOCK_CHECKS = false;
+        public static final List<String> SPAWN_BIOMES_NORTHERN_CARDINAL = null;
 
         public static final boolean DEBUG_TEXT_SPAWNING = false;
         public static final boolean DEBUG_TEXT_BIRDS = false;
@@ -69,23 +70,23 @@ public class ConfigHandler {
     // Blue Jay
     public static boolean enableBlueJaySpawning = Defaults.ENABLE_BLUE_JAY_SPAWNING;
     public static int maxActiveBlueJays = Defaults.MAX_ACTIVE_BLUE_JAYS;
-    public static boolean disableBlueJaySpawnBiomeChecks = Defaults.DISABLE_BLUE_JAY_SPAWN_BIOME_CHECKS;
     public static boolean disableBlueJaySpawnBlockChecks = Defaults.DISABLE_BLUE_JAY_SPAWN_BLOCK_CHECKS;
+    public static List<String> spawnBiomesBlueJay = Defaults.SPAWN_BIOMES_BLUE_JAY;
     // Common Swift
     public static boolean enableCommonSwiftSpawning = Defaults.ENABLE_COMMON_SWIFT_SPAWNING;
     public static int maxActiveCommonSwifts = Defaults.MAX_ACTIVE_COMMON_SWIFTS;
-    public static boolean disableCommonSwiftSpawnBiomeChecks = Defaults.DISABLE_COMMON_SWIFT_SPAWN_BIOME_CHECKS;
     public static boolean disableCommonSwiftSpawnBlockChecks = Defaults.DISABLE_COMMON_SWIFT_SPAWN_BLOCK_CHECKS;
+    public static List<String> spawnBiomesCommonSwift = Defaults.SPAWN_BIOMES_COMMON_SWIFT;
     // Crow
     public static boolean enableCrowSpawning = Defaults.ENABLE_CROW_SPAWNING;
     public static int maxActiveCrows = Defaults.MAX_ACTIVE_CROWS;
-    public static boolean disableCrowSpawnBiomeChecks = Defaults.DISABLE_CROW_SPAWN_BIOME_CHECKS;
     public static boolean disableCrowSpawnBlockChecks = Defaults.DISABLE_CROW_SPAWN_BLOCK_CHECKS;
+    public static List<String> spawnBiomesCrow = Defaults.SPAWN_BIOMES_CROW;
     // Northern Cardinal
     public static boolean enableNorthernCardinalSpawning = Defaults.ENABLE_NORTHERN_CARDINAL_SPAWNING;
     public static int maxActiveNorthernCardinals = Defaults.MAX_ACTIVE_NORTHERN_CARDINALS;
-    public static boolean disableNorthernCardinalSpawnBiomeChecks = Defaults.DISABLE_NORTHERN_CARDINAL_SPAWN_BIOME_CHECKS;
     public static boolean disableNorthernCardinalSpawnBlockChecks = Defaults.DISABLE_NORTHERN_CARDINAL_SPAWN_BLOCK_CHECKS;
+    public static List<String> spawnBiomesNorthernCardinal = Defaults.SPAWN_BIOMES_NORTHERN_CARDINAL;
 
     public static boolean debugTextSpawning = Defaults.DEBUG_TEXT_SPAWNING;
     public static boolean debugTextBirds = Defaults.DEBUG_TEXT_BIRDS;
@@ -167,23 +168,23 @@ public class ConfigHandler {
             // Blue Jay
             public Boolean enableBlueJaySpawning;
             public Integer maxActiveBlueJays;
-            public Boolean disableBlueJaySpawnBiomeChecks;
             public Boolean disableBlueJaySpawnBlockChecks;
+            public List<String> spawnBiomesBlueJay;
             // Common Swift
             public Boolean enableCommonSwiftSpawning;
             public Integer maxActiveCommonSwifts;
-            public Boolean disableCommonSwiftSpawnBiomeChecks;
             public Boolean disableCommonSwiftSpawnBlockChecks;
+            public List<String> spawnBiomesCommonSwift;
             // Crow
             public Boolean enableCrowSpawning;
             public Integer maxActiveCrows;
-            public Boolean disableCrowSpawnBiomeChecks;
             public Boolean disableCrowSpawnBlockChecks;
+            public List<String> spawnBiomesCrow;
             // Northern Cardinal
             public Boolean enableNorthernCardinalSpawning;
             public Integer maxActiveNorthernCardinals;
-            public Boolean disableNorthernCardinalSpawnBiomeChecks;
             public Boolean disableNorthernCardinalSpawnBlockChecks;
+            public List<String> spawnBiomesNorthernCardinal;
         }
 
         // Debug Category
@@ -216,23 +217,23 @@ public class ConfigHandler {
         // Blue Jay
         data.birds.enableBlueJaySpawning = enableBlueJaySpawning;
         data.birds.maxActiveBlueJays = maxActiveBlueJays;
-        data.birds.disableBlueJaySpawnBiomeChecks = disableBlueJaySpawnBiomeChecks;
         data.birds.disableBlueJaySpawnBlockChecks = disableBlueJaySpawnBlockChecks;
+        data.birds.spawnBiomesBlueJay = spawnBiomesBlueJay;
         // Common Swift
         data.birds.enableCommonSwiftSpawning = enableCommonSwiftSpawning;
         data.birds.maxActiveCommonSwifts = maxActiveCommonSwifts;
-        data.birds.disableCommonSwiftSpawnBiomeChecks = disableCommonSwiftSpawnBiomeChecks;
         data.birds.disableCommonSwiftSpawnBlockChecks = disableCommonSwiftSpawnBlockChecks;
+        data.birds.spawnBiomesCommonSwift = spawnBiomesCommonSwift;
         // Crow
         data.birds.enableCrowSpawning = enableCrowSpawning;
         data.birds.maxActiveCrows = maxActiveCrows;
-        data.birds.disableCrowSpawnBiomeChecks = disableCrowSpawnBiomeChecks;
         data.birds.disableCrowSpawnBlockChecks = disableCrowSpawnBlockChecks;
+        data.birds.spawnBiomesCrow = spawnBiomesCrow;
         // Northern Cardinal
         data.birds.enableNorthernCardinalSpawning = enableNorthernCardinalSpawning;
         data.birds.maxActiveNorthernCardinals = maxActiveNorthernCardinals;
-        data.birds.disableNorthernCardinalSpawnBiomeChecks = disableNorthernCardinalSpawnBiomeChecks;
         data.birds.disableNorthernCardinalSpawnBlockChecks = disableNorthernCardinalSpawnBlockChecks;
+        data.birds.spawnBiomesNorthernCardinal = spawnBiomesNorthernCardinal;
 
         // Debug Category
         data.debug.debugText = debugTextSpawning;
@@ -259,23 +260,23 @@ public class ConfigHandler {
         // Blue Jay
         enableBlueJaySpawning = data.birds.enableBlueJaySpawning;
         maxActiveBlueJays = data.birds.maxActiveBlueJays;
-        disableBlueJaySpawnBiomeChecks = data.birds.disableBlueJaySpawnBiomeChecks;
         disableBlueJaySpawnBlockChecks = data.birds.disableBlueJaySpawnBlockChecks;
+        spawnBiomesBlueJay = data.birds.spawnBiomesBlueJay;
         // Common Swift
         enableCommonSwiftSpawning = data.birds.enableCommonSwiftSpawning;
         maxActiveCommonSwifts = data.birds.maxActiveCommonSwifts;
-        disableCommonSwiftSpawnBiomeChecks = data.birds.disableCommonSwiftSpawnBiomeChecks;
         disableCommonSwiftSpawnBlockChecks = data.birds.disableCommonSwiftSpawnBlockChecks;
+        spawnBiomesCommonSwift = data.birds.spawnBiomesCommonSwift;
         // Crow
         enableCrowSpawning = data.birds.enableCrowSpawning;
         maxActiveCrows = data.birds.maxActiveCrows;
-        disableCrowSpawnBiomeChecks = data.birds.disableCrowSpawnBiomeChecks;
         disableCrowSpawnBlockChecks = data.birds.disableCrowSpawnBlockChecks;
+        spawnBiomesCrow = data.birds.spawnBiomesCrow;
         // Northern Cardinal
         enableNorthernCardinalSpawning = data.birds.enableNorthernCardinalSpawning;
         maxActiveNorthernCardinals = data.birds.maxActiveNorthernCardinals;
-        disableNorthernCardinalSpawnBiomeChecks = data.birds.disableNorthernCardinalSpawnBiomeChecks;
         disableNorthernCardinalSpawnBlockChecks = data.birds.disableNorthernCardinalSpawnBlockChecks;
+        spawnBiomesNorthernCardinal = data.birds.spawnBiomesNorthernCardinal;
 
         // Debug Category
         debugTextSpawning = data.debug.debugText;

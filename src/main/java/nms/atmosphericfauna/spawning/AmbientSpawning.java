@@ -6,8 +6,8 @@ import static nms.atmosphericfauna.config.ConfigHandler.*;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.biome.Biome;
@@ -16,6 +16,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AmbientSpawning {
+
+    private static String biomeIdString(ResourceKey<Biome> key) {
+        //? if <1.21.11 {
+        // return key.location().toString();
+        //?} else {
+        return key.identifier().toString();
+        //?}
+    }
 
     // MARK: --- SPAWN LOGIC ---
 
@@ -146,27 +154,27 @@ public class AmbientSpawning {
             }
         }
 
-        if (spawnData.checkBiomeTags()) {
-            var biomeHolder = world.getBiome(pos);
-            boolean biomeMatch = false;
-            for (TagKey<Biome> tag : spawnData.validBiomeTags()) {
+        var biomeHolder = world.getBiome(pos);
+        boolean biomeMatch;
+        List<String> spawnBiomes = spawnData.spawnBiomes();
+
+        if (spawnBiomes != null) {
+            var biomeKey = biomeHolder.unwrapKey();
+            biomeMatch = biomeKey.isPresent() && spawnBiomes.contains(biomeIdString(biomeKey.get()));
+        } else {
+            biomeMatch = false;
+            for (TagKey<Biome> tag : spawnData.defaultBiomeTags()) {
                 if (biomeHolder.is(tag)) {
                     biomeMatch = true;
                     break;
                 }
             }
-            if (!biomeMatch) {
-                if (debugTextSpawning)
-                    AtmosphericFauna.LOGGER.info("[AS] Could not find a valid biome");
-                return false;
-            }
-        } else {
-            if (!world.getBiome(pos).is(BiomeTags.IS_OVERWORLD)) {
-                if (debugTextSpawning)
-                    AtmosphericFauna.LOGGER
-                            .info("[AS] Aborted: Ignored biome checks, but dimension is not the Overworld");
-                return false;
-            }
+        }
+
+        if (!biomeMatch) {
+            if (debugTextSpawning)
+                AtmosphericFauna.LOGGER.info("[AS] Could not find a valid biome");
+            return false;
         }
 
         int lightLevel = world.getMaxLocalRawBrightness(pos);
