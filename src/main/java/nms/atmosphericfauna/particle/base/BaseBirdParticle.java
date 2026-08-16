@@ -56,6 +56,9 @@ public abstract class BaseBirdParticle extends BaseParticle {
     protected double heightAdherence = 0.0015; // How strongly the bird pulls back to its target height
     protected double heightTolerance = 8.0; // How far (in blocks) they can drift before they start caring
 
+    protected boolean isNight = false;
+    private int nightCheckTimer = 0;
+
     protected final BirdAnimator animator;
     protected final EnvironmentScanner env;
     protected String baseSpriteName = null;
@@ -214,6 +217,19 @@ public abstract class BaseBirdParticle extends BaseParticle {
         bird.animator.updateSprite(1, newState == State.PERCHED);
     }
 
+    // Cached day/night check, refreshed periodically rather than every tick
+    private void updateNightState() {
+        if (this.nightCheckTimer-- > 0)
+            return;
+        this.nightCheckTimer = 20;
+
+        //? if <=1.21.4 {
+        // this.isNight = !(level.getDayTime() % 24000 < 13000);
+        //?} else {
+        this.isNight = !level.isBrightOutside();
+        //?}
+    }
+
     // MARK: --- TICK ---
 
     @Override
@@ -260,6 +276,8 @@ public abstract class BaseBirdParticle extends BaseParticle {
                 return;
             }
         }
+
+        updateNightState();
 
         if (landingCooldown > 0)
             landingCooldown--;
@@ -1148,7 +1166,8 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         if (landingCooldown == 0) {
             double weatherMultiplier = (this.level.isRaining() || this.level.isThundering()) ? 4.0 : 1.0;
-            double baseChance = (this.perchingChance * weatherMultiplier) / effectiveFlockSize;
+            double nightMultiplier = this.isNight ? 6.0 : 1.0;
+            double baseChance = (this.perchingChance * weatherMultiplier * nightMultiplier) / effectiveFlockSize;
             float roll = this.random.nextFloat();
 
             if (roll < baseChance * 2.0) {
@@ -1489,6 +1508,10 @@ public abstract class BaseBirdParticle extends BaseParticle {
         if (perchTimer-- <= 0) {
             if (threateningPlayer != null) {
                 performTakeoff(threateningPlayer);
+            } else if (this.isNight) {
+                // Settled birds stay asleep until day breaks, rechecking periodically rather than
+                // literally pausing the timer (avoids it drifting arbitrarily negative overnight)
+                this.perchTimer = 60 + this.random.nextInt(60);
             } else {
                 setState(this, State.TAKING_OFF);
                 this.perchTimer = 20;
