@@ -1282,84 +1282,15 @@ public abstract class BaseBirdParticle extends BaseParticle {
                     }
                 }
 
-                int px = (int) Math.floor(this.x);
                 int py = (int) Math.floor(this.y);
-                int pz = (int) Math.floor(this.z);
 
-                for (int i = 1; i <= this.perchingDistance; i++) {
-                    int checkY = py - i;
-                    mutablePos.set(px, checkY, pz);
+                for (int offsetIndex = 0; offsetIndex < PERCH_OFFSET_X.length; offsetIndex++) {
+                    int px = (int) Math.floor(this.x) + PERCH_OFFSET_X[offsetIndex];
+                    int pz = (int) Math.floor(this.z) + PERCH_OFFSET_Z[offsetIndex];
 
-                    BlockState belowState = level.getBlockState(mutablePos);
-                    VoxelShape belowCollision = belowState.getCollisionShape(level, mutablePos);
-
-                    if (belowCollision.isEmpty())
-                        continue;
-
-                    mutablePos.move(Direction.UP);
-                    BlockState aboveState = level.getBlockState(mutablePos);
-
-                    if (!aboveState.getCollisionShape(level, mutablePos).isEmpty()
-                            || !aboveState.getFluidState().isEmpty())
-                        break;
-
-                    mutablePos.move(Direction.DOWN);
-
-                    boolean hasNeighbor = !level.isEmptyBlock(mutablePos.set(px, checkY, pz - 1)) ||
-                            !level.isEmptyBlock(mutablePos.set(px, checkY, pz + 1)) ||
-                            !level.isEmptyBlock(mutablePos.set(px - 1, checkY, pz)) ||
-                            !level.isEmptyBlock(mutablePos.set(px + 1, checkY, pz));
-
-                    if (!hasNeighbor)
-                        break;
-
-                    BlockPos candidate = mutablePos.set(px, checkY, pz).immutable();
-
-                    if (!acceptsCrowd(countBirdsOnPerch(candidate))) {
+                    if (tryPerchColumn(px, py, pz, roll, baseChance)) {
                         break;
                     }
-
-                    if (!env.hasLineOfSight(this.x, this.y, this.z, candidate.getX() + 0.5, checkY + 1.0,
-                            candidate.getZ() + 0.5)) {
-                        break;
-                    }
-
-                    boolean isInteresting = false;
-                    if (belowState.is(net.minecraft.tags.BlockTags.LEAVES)) {
-                        isInteresting = true;
-                    } else {
-                        double minX = belowCollision.min(Direction.Axis.X);
-                        double maxX = belowCollision.max(Direction.Axis.X);
-                        double minZ = belowCollision.min(Direction.Axis.Z);
-                        double maxZ = belowCollision.max(Direction.Axis.Z);
-
-                        if (minX > 0.0 || maxX < 1.0 || minZ > 0.0 || maxZ < 1.0) {
-                            isInteresting = true;
-                        }
-                    }
-
-                    if (!isInteresting && roll >= baseChance) {
-                        break;
-                    }
-
-                    setState(this, State.LANDING);
-                    this.stuckTicks = 0;
-                    this.landingBlockPos = candidate;
-                    VoxelShape visualShape = belowState.getShape(level, mutablePos);
-                    setLandingOffsets(this, visualShape);
-                    double blockHeight = visualShape.isEmpty() ? 1.0 : visualShape.max(Direction.Axis.Y);
-
-                    BlockPos abovePos = this.landingBlockPos.above();
-                    VoxelShape aboveVisual = level.getBlockState(abovePos).getShape(level, abovePos);
-                    if (!aboveVisual.isEmpty()) {
-                        double aboveHeight = aboveVisual.max(Direction.Axis.Y);
-                        if (aboveHeight <= 0.5) {
-                            blockHeight += aboveHeight;
-                        }
-                    }
-
-                    this.landingTargetY = checkY + blockHeight + this.quadSize;
-                    break;
                 }
 
                 if (this.state == State.LANDING && this.landingBlockPos != null) {
@@ -1367,6 +1298,93 @@ public abstract class BaseBirdParticle extends BaseParticle {
                 }
             }
         }
+    }
+
+    // Horizontal offsets tried by scanForPerch(), center first -- turns what used to be a single
+    // vertical column directly below the bird into an actual small-radius search, since a bird
+    // rarely happens to be exactly above a tree/roof when its perch roll succeeds
+    private static final int[] PERCH_OFFSET_X = { 0, 3, -3, 0, 0, 6, -6, 0, 0 };
+    private static final int[] PERCH_OFFSET_Z = { 0, 0, 0, 3, -3, 0, 0, 6, -6 };
+
+    // Scans straight down from (px, py, pz) for a valid perch surface; returns true and enters
+    // the LANDING state if one is found
+    private boolean tryPerchColumn(int px, int py, int pz, float roll, double baseChance) {
+        for (int i = 1; i <= this.perchingDistance; i++) {
+            int checkY = py - i;
+            mutablePos.set(px, checkY, pz);
+
+            BlockState belowState = level.getBlockState(mutablePos);
+            VoxelShape belowCollision = belowState.getCollisionShape(level, mutablePos);
+
+            if (belowCollision.isEmpty())
+                continue;
+
+            mutablePos.move(Direction.UP);
+            BlockState aboveState = level.getBlockState(mutablePos);
+
+            if (!aboveState.getCollisionShape(level, mutablePos).isEmpty()
+                    || !aboveState.getFluidState().isEmpty())
+                return false;
+
+            mutablePos.move(Direction.DOWN);
+
+            boolean hasNeighbor = !level.isEmptyBlock(mutablePos.set(px, checkY, pz - 1)) ||
+                    !level.isEmptyBlock(mutablePos.set(px, checkY, pz + 1)) ||
+                    !level.isEmptyBlock(mutablePos.set(px - 1, checkY, pz)) ||
+                    !level.isEmptyBlock(mutablePos.set(px + 1, checkY, pz));
+
+            if (!hasNeighbor)
+                return false;
+
+            BlockPos candidate = mutablePos.set(px, checkY, pz).immutable();
+
+            if (!acceptsCrowd(countBirdsOnPerch(candidate))) {
+                return false;
+            }
+
+            if (!env.hasLineOfSight(this.x, this.y, this.z, candidate.getX() + 0.5, checkY + 1.0,
+                    candidate.getZ() + 0.5)) {
+                return false;
+            }
+
+            boolean isInteresting = false;
+            if (belowState.is(net.minecraft.tags.BlockTags.LEAVES)) {
+                isInteresting = true;
+            } else {
+                double minX = belowCollision.min(Direction.Axis.X);
+                double maxX = belowCollision.max(Direction.Axis.X);
+                double minZ = belowCollision.min(Direction.Axis.Z);
+                double maxZ = belowCollision.max(Direction.Axis.Z);
+
+                if (minX > 0.0 || maxX < 1.0 || minZ > 0.0 || maxZ < 1.0) {
+                    isInteresting = true;
+                }
+            }
+
+            if (!isInteresting && roll >= baseChance) {
+                return false;
+            }
+
+            setState(this, State.LANDING);
+            this.stuckTicks = 0;
+            this.landingBlockPos = candidate;
+            VoxelShape visualShape = belowState.getShape(level, mutablePos);
+            setLandingOffsets(this, visualShape);
+            double blockHeight = visualShape.isEmpty() ? 1.0 : visualShape.max(Direction.Axis.Y);
+
+            BlockPos abovePos = this.landingBlockPos.above();
+            VoxelShape aboveVisual = level.getBlockState(abovePos).getShape(level, abovePos);
+            if (!aboveVisual.isEmpty()) {
+                double aboveHeight = aboveVisual.max(Direction.Axis.Y);
+                if (aboveHeight <= 0.5) {
+                    blockHeight += aboveHeight;
+                }
+            }
+
+            this.landingTargetY = checkY + blockHeight + this.quadSize;
+            return true;
+        }
+        return false;
     }
 
     // MARK: --- TICK LANDING ---
