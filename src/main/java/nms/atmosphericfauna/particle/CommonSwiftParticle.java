@@ -57,8 +57,8 @@ public class CommonSwiftParticle extends BaseBirdParticle {
         this.scareRadius = 15.0;
         this.scareTakeoffSpeed = 0.50;
 
-        this.perchingChance = 0.0002; 
-        this.perchingTime = 200; 
+        this.perchingChance = 0.0004;
+        this.perchingTime = 400;
         this.perchingDistance = 15;
 
         this.goalRadius = 60.0;

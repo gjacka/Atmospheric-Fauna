@@ -57,8 +57,8 @@ public class NorthernCardinalParticle extends BaseBirdParticle {
         this.scareRadius = 10.0;
         this.scareTakeoffSpeed = 0.35;
 
-        this.perchingChance = 0.008;
-        this.perchingTime = 1200;
+        this.perchingChance = 0.015;
+        this.perchingTime = 2500;
         this.perchingDistance = 8; 
 
         this.goalRadius = 30.0;

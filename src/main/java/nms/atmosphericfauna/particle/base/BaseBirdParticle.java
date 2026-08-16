@@ -36,7 +36,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
     protected int perchTimer = 0;
     protected int perchedTimer = 0;
     protected int peckTimer = 0;
-    protected int landingCooldown = random.nextInt(600);
+    protected int landingCooldown = random.nextInt(300);
     protected int flockCooldown = 0;
     protected Double landingTargetY = Double.NaN;
     protected BlockPos landingBlockPos = null;
@@ -640,15 +640,15 @@ public abstract class BaseBirdParticle extends BaseParticle {
                 nb.landingOffsetX = 0.0;
                 nb.landingOffsetZ = 0.0;
                 nb.landingDelay = 0;
-                nb.landingCooldown = 200 + this.random.nextInt(400);
+                nb.landingCooldown = 100 + this.random.nextInt(200);
 
                 nb.goalX = nb.x + nb.xd * 10.0;
                 nb.goalY = nb.y + 3.0 + nb.random.nextFloat() * 2.0;
                 nb.goalZ = nb.z + nb.zd * 10.0;
                 nb.goalTimer = 20 + nb.random.nextInt(20);
             } else if (nb.state == State.FLYING) {
-                if (nb.landingCooldown < 150) {
-                    nb.landingCooldown = 200 + this.random.nextInt(400);
+                if (nb.landingCooldown < 75) {
+                    nb.landingCooldown = 100 + this.random.nextInt(200);
                 }
                 if (nb.goalTimer > 20) {
                     nb.goalTimer = nb.random.nextInt(10);
@@ -677,7 +677,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         this.yd += 0.06 + this.random.nextFloat() * 0.06;
         this.perchTimer = 8 + this.random.nextInt(8);
-        this.landingCooldown = 200 + this.perchedTimer + this.random.nextInt(400);
+        this.landingCooldown = 100 + this.perchedTimer + this.random.nextInt(200);
 
         double base = this.perchBlockPos != null ? this.perchBlockPos.getY() + 1.0 : this.y;
         this.perchBlockPos = null;
@@ -1645,7 +1645,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         if (pathBlocked || takeoffComplete) {
             setState(this, State.FLYING);
-            this.landingCooldown = 300 + this.random.nextInt(400);
+            this.landingCooldown = 150 + this.random.nextInt(200);
 
             this.goalX = this.x + (this.xd * 15.0);
             this.goalY = this.y + (this.yd * 15.0);

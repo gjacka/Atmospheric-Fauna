@@ -57,8 +57,8 @@ public class CrowParticle extends BaseBirdParticle {
         this.scareRadius = 10.0;
         this.scareTakeoffSpeed = 0.35;
 
-        this.perchingChance = 0.005;
-        this.perchingTime = 600;
+        this.perchingChance = 0.01;
+        this.perchingTime = 1400;
         this.perchingDistance = 10;
 
         this.goalRadius = 50.0;

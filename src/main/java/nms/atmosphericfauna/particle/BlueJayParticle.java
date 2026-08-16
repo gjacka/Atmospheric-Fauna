@@ -57,8 +57,8 @@ public class BlueJayParticle extends BaseBirdParticle {
         this.scareRadius = 12.5;
         this.scareTakeoffSpeed = 0.40;
 
-        this.perchingChance = 0.0025;
-        this.perchingTime = 800;
+        this.perchingChance = 0.005;
+        this.perchingTime = 1800;
         this.perchingDistance = 10;
 
         this.goalRadius = 50.0;
