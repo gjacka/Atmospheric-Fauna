@@ -58,6 +58,18 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
     protected boolean isNight = false;
     private int nightCheckTimer = 0;
+    private int nightSearchTimer = 0;
+    private boolean givingUpForNight = false;
+    private int giveUpFadeTimer = 0;
+
+    private static final int NIGHT_SEARCH_GIVE_UP_TICKS = 500;
+    private static final int GIVE_UP_FADE_TICKS = 100;
+
+    // Occasionally climb well above normal cruising height during the day, instead of always
+    // sticking to a height ceiling
+    protected double soarChance = 0.03;
+    private boolean soaring = false;
+    private int soarTimer = 0;
 
     protected final BirdAnimator animator;
     protected final EnvironmentScanner env;
@@ -278,6 +290,17 @@ public abstract class BaseBirdParticle extends BaseParticle {
         }
 
         updateNightState();
+
+        if (this.givingUpForNight) {
+            this.giveUpFadeTimer++;
+            this.alpha = Math.max(0.0f, 1.0f - (float) this.giveUpFadeTimer / GIVE_UP_FADE_TICKS);
+            if (this.giveUpFadeTimer >= GIVE_UP_FADE_TICKS) {
+                this.remove();
+                return;
+            }
+        } else {
+            this.alpha = 1.0f;
+        }
 
         if (landingCooldown > 0)
             landingCooldown--;
@@ -754,8 +777,18 @@ public abstract class BaseBirdParticle extends BaseParticle {
         double ground = this.cachedGroundHeight;
         boolean isVoid = ground <= env.getLevelMinY() + 1.0;
 
+        if (this.soaring) {
+            if (this.soarTimer-- <= 0) {
+                this.soaring = false;
+            }
+        } else if (!this.isNight && this.soarChance > 0.0 && this.random.nextFloat() < this.soarChance) {
+            this.soaring = true;
+            this.soarTimer = 4 + this.random.nextInt(5);
+        }
+
         double absoluteCeiling = (env.getLevelMinY() + level.getHeight()) - 5.0;
-        double targetHeight = isVoid ? this.y : Math.min(ground + preferredFlightHeight, absoluteCeiling);
+        double effectivePreferredHeight = this.soaring ? preferredFlightHeight * 2.2 : preferredFlightHeight;
+        double targetHeight = isVoid ? this.y : Math.min(ground + effectivePreferredHeight, absoluteCeiling);
         double ny;
 
         if (isVoid) {
@@ -836,6 +869,23 @@ public abstract class BaseBirdParticle extends BaseParticle {
     // MARK: --- TICK FLYING ---
 
     private void tickFlying() {
+        if (this.isNight) {
+            if (!this.givingUpForNight && this.nightSearchTimer++ > NIGHT_SEARCH_GIVE_UP_TICKS) {
+                // Couldn't find anywhere to settle for too long -- give up and fly off into the
+                // distance instead of endlessly circling, fading out as it goes
+                this.givingUpForNight = true;
+                this.giveUpFadeTimer = 0;
+                double giveUpAngle = this.random.nextFloat() * Math.PI * 2;
+                this.goalX = this.x + Math.cos(giveUpAngle) * 80.0;
+                this.goalZ = this.z + Math.sin(giveUpAngle) * 80.0;
+                this.goalY = this.y + 25.0 + this.random.nextFloat() * 15.0;
+                this.goalTimer = 300;
+            }
+        } else {
+            this.nightSearchTimer = 0;
+            this.givingUpForNight = false;
+        }
+
         if (this.landingDelay > 0) {
             this.landingDelay--;
             if (this.landingDelay <= 0 && this.landingBlockPos != null) {
@@ -881,11 +931,15 @@ public abstract class BaseBirdParticle extends BaseParticle {
             this.goalTimer = Math.min(this.goalTimer, 40);
         }
 
-        if (this.isNight && !isVoid && this.y < groundY + preferredFlightHeight * 0.7) {
-            // Seek high ground before settling in for the night, instead of sleeping wherever it
-            // happens to be flying when night falls
-            this.goalY = Math.max(this.goalY, groundY + preferredFlightHeight * 0.85);
-            this.goalTimer = Math.max(this.goalTimer, 30);
+        if (this.isNight && !isVoid) {
+            // Seek a height a real perch (tree, roof, etc.) can actually be found from -- NOT the
+            // normal cruising height, which for soaring species can be far above anything scanForPerch()
+            // could ever reach with its limited downward scan
+            double perchSeekHeight = groundY + Math.min(preferredFlightHeight, perchingDistance * 0.8);
+            if (this.y < perchSeekHeight - 1.0) {
+                this.goalY = Math.max(this.goalY, perchSeekHeight);
+                this.goalTimer = Math.max(this.goalTimer, 30);
+            }
         }
 
         double lookX = this.x + this.xd * lookAheadMultiplier;
@@ -911,7 +965,9 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         handleBlockAvoidance(blockAvoidance, waterAvoidance);
 
-        scanForPerch();
+        if (!this.givingUpForNight) {
+            scanForPerch();
+        }
     }
 
     // Stuck detection
@@ -1173,11 +1229,12 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
         if (landingCooldown == 0) {
             double weatherMultiplier = (this.level.isRaining() || this.level.isThundering()) ? 4.0 : 1.0;
-            // Only rush to settle at night once already reasonably high up -- otherwise let the
-            // climb bias in tickFlying() bring it up to a proper perch height first
+            // Only rush to settle at night once already at (or above) proper perch-seeking height --
+            // otherwise let the climb bias in tickFlying() bring it up first
             boolean isVoidForNight = this.cachedGroundHeight <= env.getLevelMinY() + 1.0;
-            boolean isElevatedForNight = isVoidForNight
-                    || this.y >= this.cachedGroundHeight + this.preferredFlightHeight * 0.6;
+            double perchSeekHeight = this.cachedGroundHeight + Math.min(preferredFlightHeight,
+                    perchingDistance * 0.8);
+            boolean isElevatedForNight = isVoidForNight || this.y >= perchSeekHeight - 1.0;
             double nightMultiplier = (this.isNight && isElevatedForNight) ? 6.0 : 1.0;
             double baseChance = (this.perchingChance * weatherMultiplier * nightMultiplier) / effectiveFlockSize;
             float roll = this.random.nextFloat();
