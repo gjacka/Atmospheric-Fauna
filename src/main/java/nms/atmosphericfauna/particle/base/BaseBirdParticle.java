@@ -127,6 +127,11 @@ public abstract class BaseBirdParticle extends BaseParticle {
     protected int perchingTime;
     protected int perchingDistance;
 
+    // Deliberate ground foraging, distinct from perching on whatever surface happens to be nearby
+    protected double groundForageChance = 0.0;
+    protected int groundForageTime = 200;
+    private boolean groundForaging = false;
+
     protected double goalRadius;
     protected int goalDurationMin;
     protected int goalDurationMax;
@@ -659,6 +664,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
 
     // Takeoff logic
     private void performTakeoff(Player source) {
+        this.groundForaging = false;
         if (source != null) {
             double dx = this.x - source.getX();
             double dz = this.z - source.getZ();
@@ -1223,11 +1229,63 @@ public abstract class BaseBirdParticle extends BaseParticle {
         }
     }
 
+    // Deliberately descend to true ground level and forage there, distinct from scanForPerch()'s
+    // "first solid surface below" search which can land on a roof or treetop instead of the ground
+    private boolean attemptGroundForage() {
+        if (this.random.nextFloat() >= this.groundForageChance)
+            return false;
+
+        double ground = this.cachedGroundHeight;
+        boolean isVoid = ground <= env.getLevelMinY() + 1.0;
+        if (isVoid || this.y - ground > this.perchingDistance + 5.0)
+            return false;
+
+        int gx = (int) Math.floor(this.x);
+        int gz = (int) Math.floor(this.z);
+        int gy = (int) Math.floor(ground);
+        mutablePos.set(gx, gy, gz);
+
+        BlockState groundState = level.getBlockState(mutablePos);
+        VoxelShape groundCollision = groundState.getCollisionShape(level, mutablePos);
+        if (groundCollision.isEmpty())
+            return false;
+
+        mutablePos.move(Direction.UP);
+        BlockState aboveState = level.getBlockState(mutablePos);
+        if (!aboveState.getCollisionShape(level, mutablePos).isEmpty() || !aboveState.getFluidState().isEmpty())
+            return false;
+        mutablePos.move(Direction.DOWN);
+
+        BlockPos candidate = mutablePos.immutable();
+
+        if (!acceptsCrowd(countBirdsOnPerch(candidate)))
+            return false;
+
+        if (!env.hasLineOfSight(this.x, this.y, this.z, candidate.getX() + 0.5, gy + 1.0, candidate.getZ() + 0.5))
+            return false;
+
+        setState(this, State.LANDING);
+        this.stuckTicks = 0;
+        this.landingBlockPos = candidate;
+        this.groundForaging = true;
+
+        VoxelShape visualShape = groundState.getShape(level, candidate);
+        setLandingOffsets(this, visualShape);
+        double blockHeight = visualShape.isEmpty() ? 1.0 : visualShape.max(Direction.Axis.Y);
+        this.landingTargetY = gy + blockHeight + this.quadSize;
+        return true;
+    }
+
     // Perching Scan
     private void scanForPerch() {
         int effectiveFlockSize = this.cachedFlockNeighbors.size() + 1;
 
         if (landingCooldown == 0) {
+            this.groundForaging = false;
+            if (this.groundForageChance > 0.0 && !this.isNight && attemptGroundForage()) {
+                return;
+            }
+
             double weatherMultiplier = (this.level.isRaining() || this.level.isThundering()) ? 4.0 : 1.0;
             // Only rush to settle at night once already at (or above) proper perch-seeking height --
             // otherwise let the climb bias in tickFlying() bring it up first
@@ -1489,7 +1547,8 @@ public abstract class BaseBirdParticle extends BaseParticle {
                 this.zd = 0;
                 this.yd = 0;
                 setState(this, State.PERCHED);
-                this.perchTimer = this.perchingTime + (int) (this.random.nextFloat() * this.perchingTime);
+                int currentPerchTime = this.groundForaging ? this.groundForageTime : this.perchingTime;
+                this.perchTimer = currentPerchTime + (int) (this.random.nextFloat() * currentPerchTime);
                 this.perchBlockPos = this.landingBlockPos;
                 this.stuckTicks = 0;
             } else {
@@ -1512,7 +1571,8 @@ public abstract class BaseBirdParticle extends BaseParticle {
                 this.zd = 0;
                 this.yd = 0;
                 setState(this, State.PERCHED);
-                this.perchTimer = this.perchingTime + (int) (this.random.nextFloat() * this.perchingTime);
+                int currentPerchTime = this.groundForaging ? this.groundForageTime : this.perchingTime;
+                this.perchTimer = currentPerchTime + (int) (this.random.nextFloat() * currentPerchTime);
                 this.perchBlockPos = this.landingBlockPos;
                 this.stuckTicks = 0;
             } else {
@@ -1531,8 +1591,15 @@ public abstract class BaseBirdParticle extends BaseParticle {
     private void tickPerched() {
         this.perchedTimer++;
 
-        this.xd = 0;
-        this.zd = 0;
+        if (this.groundForaging && this.random.nextFloat() < 0.03f) {
+            // Small shuffle/hop while foraging on the ground, instead of sitting still like a tree perch
+            double hopAngle = this.random.nextFloat() * Math.PI * 2;
+            this.xd = Math.cos(hopAngle) * 0.02;
+            this.zd = Math.sin(hopAngle) * 0.02;
+        } else {
+            this.xd = 0;
+            this.zd = 0;
+        }
         this.yd = 0;
 
         if (this.isNight) {
@@ -1545,7 +1612,7 @@ public abstract class BaseBirdParticle extends BaseParticle {
             if (this.peckTimer == 0) {
                 this.animator.updateSprite(1, true);
             }
-        } else if (this.random.nextFloat() < 0.01f) {
+        } else if (this.random.nextFloat() < (this.groundForaging ? 0.03f : 0.01f)) {
             this.animator.updateSprite(2, true);
             this.peckTimer = 10 + this.random.nextInt(11);
         }
