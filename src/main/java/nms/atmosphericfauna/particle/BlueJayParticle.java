@@ -60,7 +60,7 @@ public class BlueJayParticle extends BaseBirdParticle {
         this.perchingChance = 0.005;
         this.perchingTime = 1800;
         this.perchingDistance = 10;
-        this.groundForageChance = 0.008;
+        this.groundForageChance = 0.03;
         this.groundForageTime = 250;
 
         this.goalRadius = 50.0;
